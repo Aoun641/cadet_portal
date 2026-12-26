@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Camouflage Title & Icon for College Teachers -->
+    <title>Python 3.12.1 Documentation & REPL</title>
+    <link rel="icon" href="https://www.python.org/static/favicon.ico">
+
+    <!-- Google Firebase 24/7 Cloud SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <!-- Tailwind CSS & Stylesheet -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#181818] text-[#cccccc] h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- TOP IDE SYSTEM BAR -->
+    <div class="bg-[#1f1f1f] border-b border-[#2d2d2d] px-4 py-2 flex items-center justify-between text-xs font-mono">
+        <div class="flex items-center space-x-3">
+            <span class="text-blue-400 font-bold flex items-center space-x-1">
+                <span>🐍</span>
+                <span>PyLab_v3.12</span>
+            </span>
+            <span class="text-gray-500">|</span>
+            <span class="text-gray-300">workspace_terminal.py</span>
+            <span id="session-tag" class="text-emerald-400 font-semibold hidden">[SESSION ACTIVE]</span>
+        </div>
+
+        <!-- Middle: Lab Countdown Timer -->
+        <div id="lab-timer-container" class="hidden items-center space-x-2 bg-[#2a2a2a] px-3 py-0.5 rounded border border-[#3a3a3a]">
+            <span class="text-amber-400 text-[11px]">⏱️ Lab Time Remaining:</span>
+            <span id="lab-countdown" class="text-white font-bold text-xs tracking-wider">30:00</span>
+        </div>
+
+        <!-- Right: Panic Switch -->
+        <div class="flex items-center space-x-3">
+            <span class="bg-[#2d2d2d] border border-[#3e3e3e] px-2 py-0.5 rounded text-[11px] text-gray-300">
+                Camouflage: <kbd class="text-amber-400 font-bold">F2</kbd>
+            </span>
+            <button onclick="emergencyDisguise()" class="bg-red-900/40 hover:bg-red-900 text-red-200 border border-red-700/50 px-2.5 py-0.5 rounded text-[11px] transition">
+                Panic Switch
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. LOGIN CONTAINER (DISGUISED AS ACADEMIC GATEWAY LOGIN) -->
+    <div id="login-panel" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-[#202020] border border-[#333333] p-8 rounded-xl w-full max-w-md shadow-2xl font-mono">
+            <div class="border-b border-[#333333] pb-4 mb-6">
+                <div class="text-emerald-400 font-bold text-sm">=== CS LAB NETWORK NODE INITIALIZATION ===</div>
+                <div class="text-gray-400 text-xs mt-1">Authenticate academic gateway access...</div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">NETWORK NODE (Family Email):</label>
+                    <input type="email" id="cadet-email" class="w-full bg-[#181818] border border-[#333333] rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-blue-500 font-mono" placeholder="family@gateway.internal">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">ACCESS TOKEN (Secret Passkey):</label>
+                    <input type="password" id="cadet-pass" class="w-full bg-[#181818] border border-[#333333] rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-blue-500 font-mono" placeholder="••••••••••••">
+                </div>
+                <button onclick="connectTerminal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg text-xs transition tracking-wider uppercase">
+                    Connect Instance
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MESSAGING CONSOLE (DISGUISED AS REPL TERMINAL) -->
+    <div id="chat-panel" class="flex-1 flex flex-col hidden p-4 overflow-hidden font-mono">
+        
+        <!-- Snippets / Quick Dispatch Bar -->
+        <div class="mb-3 flex items-center space-x-2 overflow-x-auto pb-1 text-xs">
+            <span class="text-gray-500 text-[11px] whitespace-nowrap">// Quick Macro:</span>
+            <button onclick="insertMacro('Assalam-o-Alaikum Baba, today our lab started. How are you and everyone at home?')" class="bg-[#252525] hover:bg-[#303030] text-emerald-400 border border-[#383838] px-2.5 py-1 rounded whitespace-nowrap">
+                def send_greeting()
+            </button>
+            <button onclick="insertMacro('Alhamdulillah Baba, parade and drill went very well today! Got appreciation from company commander.')" class="bg-[#252525] hover:bg-[#303030] text-blue-400 border border-[#383838] px-2.5 py-1 rounded whitespace-nowrap">
+                def drill_report()
+            </button>
+            <button onclick="insertMacro('Baba please make special dua for my upcoming academic assessments this week.')" class="bg-[#252525] hover:bg-[#303030] text-amber-400 border border-[#383838] px-2.5 py-1 rounded whitespace-nowrap">
+                def request_dua()
+            </button>
+        </div>
+
+        <!-- Messages Feed -->
+        <div id="messages-container" class="flex-1 overflow-y-auto space-y-3 pr-2 text-sm">
+            <div class="text-gray-600 text-xs text-center border-b border-[#292929] pb-2">
+                // System tunnel initialized. Connected to 24/7 cloud node.
+            </div>
+        </div>
+
+        <!-- Input Bar Disguised as REPL Prompt -->
+        <div class="mt-3 pt-3 border-t border-[#2d2d2d]">
+            <form onsubmit="sendMessage(event)" class="flex items-center space-x-2">
+                <span class="text-emerald-400 font-bold text-sm select-none">&gt;&gt;&gt;</span>
+                <input type="text" id="message-input" autocomplete="off" placeholder="Write message to Baba (Enter to dispatch)..." class="flex-1 bg-[#202020] border border-[#333333] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-lg text-xs font-bold uppercase transition">
+                    Dispatch
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. REALISTIC F2 CAMOUFLAGE SCREEN -->
+    <div id="panic-screen" class="fixed inset-0 bg-[#1e1e1e] text-[#d4d4d4] p-8 hidden overflow-y-auto z-50 font-mono">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex items-center justify-between border-b border-[#333333] pb-3 mb-4">
+                <div>
+                    <h1 class="text-lg font-bold text-blue-400">Python 3.12 - Dynamic Programming & Sorting Algorithms</h1>
+                    <p class="text-xs text-gray-500">CS-302 Advanced Algorithms Practical Laboratory Exercise</p>
+                </div>
+                <span class="text-xs text-gray-400 bg-[#2d2d2d] px-2.5 py-1 rounded border border-[#3d3d3d]">Compiled successfully (0.04s)</span>
+            </div>
+
+            <pre class="bg-[#141414] border border-[#2d2d2d] p-4 rounded-lg text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+<span class="text-gray-500"># Practical Implementation: QuickSort with Median-of-Three Partitioning</span>
+def quicksort(arr, low, high):
+    if low &lt; high:
+        pi = partition(arr, low, high)
+        quicksort(arr, low, pi - 1)
+        quicksort(arr, pi + 1, high)
+
+def partition(arr, low, high):
+    pivot = arr[high]
+    i = low - 1
+    for j in range(low, high):
+        if arr[j] &lt;= pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[high] = arr[high], arr[i + 1]
+    return i + 1
+
+<span class="text-gray-500"># Execution test case with randomized dataset</span>
+dataset = [64, 34, 25, 12, 22, 11, 90, 88, 76, 54]
+quicksort(dataset, 0, len(dataset) - 1)
+print(f"Sorted sequence result: {dataset}")
+            </pre>
+            <p class="text-xs text-gray-600 mt-4">// Press [F2] to toggle back to active compiler sandbox.</p>
+        </div>
+    </div>
+
+    <!-- External Script -->
+    <script src="app.js"></script>
+</body>
+</html>

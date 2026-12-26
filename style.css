@@ -1,0 +1,33 @@
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #181818;
+}
+::-webkit-scrollbar-thumb {
+    background: #2f2f2f;
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #444444;
+}
+
+/* Date Divider Pill in Terminal */
+.terminal-date-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 16px 0 10px 0;
+}
+
+.terminal-date-badge {
+    background: #222222;
+    border: 1px solid #333333;
+    color: #888888;
+    font-size: 11px;
+    padding: 3px 12px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+}
