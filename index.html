@@ -42,16 +42,13 @@
         
         <!-- Large, Clear, High-Definition Photo Container -->
         <div class="relative w-28 h-28 mb-4">
-            <!-- Royal Gold Outer Ring -->
             <div class="w-full h-full rounded-full p-[3px] bg-gradient-to-tr from-[#8a6b1f] via-[#E2BE58] to-[#F7E7A9] shadow-2xl">
-                <!-- Inner Cutout with Face Centering and slight Zoom -->
                 <div class="w-full h-full rounded-full overflow-hidden bg-[#181820] flex items-center justify-center">
                     <img src="aoun.jpg" alt="Aoun" 
                          onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'w-full h-full bg-[#181820] flex items-center justify-center text-3xl font-bold text-[#F5DF88]\'>A</div>';"
                          class="w-full h-full object-cover object-[center_15%] scale-110">
                 </div>
             </div>
-            <!-- Small Online/Active Badge -->
             <span class="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-[#111116] rounded-full shadow-md"></span>
         </div>
 
@@ -62,7 +59,7 @@
         <div class="w-full space-y-4">
             <div>
                 <label class="block text-[11px] uppercase tracking-wider font-semibold text-[#D4AF37] mb-1">Email</label>
-                <input id="auth-email" type="email" placeholder="cadet@college.edu" 
+                <input id="auth-email" type="email" placeholder="aounbanbhan151@gmail.com" 
                     class="w-full px-4 py-2.5 bg-[#181820] gold-border rounded-xl text-sm text-stone-200 focus:outline-none focus:border-[#F5DF88] transition">
             </div>
             <div>
@@ -70,9 +67,9 @@
                 <input id="auth-pass" type="password" placeholder="••••••••" 
                     class="w-full px-4 py-2.5 bg-[#181820] gold-border rounded-xl text-sm text-stone-200 focus:outline-none focus:border-[#F5DF88] transition">
             </div>
-            <div id="auth-error" class="text-xs text-rose-400 font-medium hidden text-center"></div>
-            <button id="auth-btn" 
-                class="w-full py-3 bg-gradient-to-r from-[#AA7C11] via-[#D4AF37] to-[#AA7C11] hover:brightness-110 text-stone-950 font-bold text-sm rounded-xl shadow-lg transition active:scale-[0.98]">
+            <div id="auth-error" class="text-xs text-rose-400 font-medium hidden text-center py-1 bg-rose-950/40 rounded-lg border border-rose-800/40"></div>
+            <button id="auth-btn" type="button"
+                class="w-full py-3 bg-gradient-to-r from-[#AA7C11] via-[#D4AF37] to-[#AA7C11] hover:brightness-110 text-stone-950 font-bold text-sm rounded-xl shadow-lg transition active:scale-[0.98] cursor-pointer">
                 Sign In
             </button>
         </div>
@@ -86,7 +83,6 @@
         <!-- Top Header Bar -->
         <div class="bg-[#121217]/95 backdrop-blur-md px-5 py-3.5 border-b border-[#D4AF37]/20 flex items-center justify-between z-10">
             <div class="flex items-center gap-3">
-                <!-- Avatar with Golden Ring -->
                 <div class="relative">
                     <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#947126] via-[#D4AF37] to-[#F7E7A9] p-[2px] shadow">
                         <div class="w-full h-full rounded-full bg-[#181820] flex items-center justify-center font-bold text-[#F5DF88] text-base">
@@ -110,5 +106,61 @@
                     <span class="text-xs">⏳</span>
                     <span id="timer-display">30:00</span>
                 </div>
-                <button id="panic-toggle-btn" title="Press F2 to toggle notes" 
-                    class="bg-[#181820] border border-[#D4AF37]/20 hover:border-[#D4AF37] text-stone-300 text-xs px-2.5 
+                <button id="panic-toggle-btn" type="button" title="Press F2 to toggle notes" 
+                    class="bg-[#181820] border border-[#D4AF37]/20 hover:border-[#D4AF37] text-stone-300 text-xs px-2.5 py-1.5 rounded-full transition active:scale-95 cursor-pointer">
+                    F2
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div id="message-container" class="flex-1 p-4 md:p-6 overflow-y-auto space-y-3 bg-[#09090C] relative">
+            <!-- Messages render dynamically here -->
+        </div>
+
+        <!-- Bottom Input Bar -->
+        <div class="bg-[#121217] p-3 md:p-4 border-t border-[#D4AF37]/20">
+            <div class="flex items-center gap-2 bg-[#181820] border border-[#D4AF37]/30 rounded-full px-4 py-2 focus-within:border-[#F5DF88] transition shadow-inner">
+                <span class="text-base text-[#D4AF37]/80">💬</span>
+                <input id="message-input" type="text" placeholder="Type a message..." 
+                    class="flex-1 bg-transparent text-stone-100 text-sm focus:outline-none placeholder-stone-500">
+                
+                <!-- Send Button -->
+                <button id="send-btn" type="button"
+                    class="bg-gradient-to-tr from-[#AA7C11] via-[#D4AF37] to-[#F5DF88] hover:brightness-110 text-stone-950 font-bold rounded-full px-4 py-1.5 text-xs flex items-center gap-1.5 shadow-md transition active:scale-95 cursor-pointer">
+                    <span>Send</span>
+                    <svg class="w-3.5 h-3.5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 3. F2 EMERGENCY SAFETY SCREEN              -->
+    <!-- ========================================== -->
+    <div id="panic-screen" class="fixed inset-0 bg-white p-8 md:p-16 overflow-y-auto hidden z-50 text-slate-800 font-sans">
+        <div class="max-w-3xl mx-auto space-y-4">
+            <p class="text-xs text-slate-400">Documentation &gt; Computer Science &gt; Algorithms</p>
+            <h1 class="text-2xl font-bold border-b pb-2">Sorting Algorithms: Quicksort Analysis</h1>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Quicksort is an efficient, general-purpose, comparison-based sorting algorithm. It utilizes divide-and-conquer principles to partition an array into smaller sub-arrays based on an assigned pivot value.
+            </p>
+            <pre class="bg-slate-50 p-4 rounded-xl text-xs font-mono border border-slate-200 text-slate-700">
+def quicksort(arr):
+    if len(arr) <= 1:
+        return arr
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    return quicksort(left) + middle + quicksort(right)</pre>
+            <p class="text-xs text-slate-400">Press <strong>F2</strong> to return to workspace.</p>
+        </div>
+    </div>
+
+    <!-- Added cache-buster ?v=3 to force fresh load -->
+    <script src="app.js?v=3"></script>
+</body>
+</html>

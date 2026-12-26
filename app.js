@@ -1,8 +1,8 @@
 // =============================================================================
-// 1. YOUR CADET CREDENTIALS (Pre-configured for you)
+// 1. YOUR CADET CREDENTIALS (Pre-configured)
 // =============================================================================
-const CADET_EMAIL    = "aounbanbhan151@gmail.com";  // <--- Your Email (keep quotes "")
-const CADET_PASS     = "12345678";                  // <--- CHANGE THIS TO YOUR EXACT PASSWORD
+const CADET_EMAIL    = "aounbanbhan151@gmail.com";   // Your Email
+const CADET_PASS     = "aoun151";                   // <--- CHANGE THIS TO YOUR PASSWORD
 
 // SHARED CHANNEL (Must match parent_portal app.js exactly)
 const SHARED_ROOM_ID = "private_family_chat_channel_9988";
@@ -20,13 +20,12 @@ const firebaseConfig = {
     appId: "1:287108297596:web:5a12b7cce6f190c636eaf9"
 };
 
-// Initialize Firebase
 try {
     if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
     }
 } catch (e) {
-    console.error("Firebase init error:", e);
+    console.error("Firebase init:", e);
 }
 const db = firebase.database();
 
@@ -50,23 +49,27 @@ const timerDisplay = document.getElementById("timer-display");
 const panicToggleBtn = document.getElementById("panic-toggle-btn");
 
 // =============================================================================
-// 3. LOGIN CONTROLLER (BUTTON CLICK & ENTER KEY SUPPORT)
+// 3. LOGIN CONTROLLER (GUARANTEED TRANSITION)
 // =============================================================================
 function handleLogin() {
     const enteredEmail = (emailInput.value || "").trim().toLowerCase();
     const enteredPass  = (passInput.value || "").trim();
 
-    if (!enteredEmail || !enteredPass) {
-        showError("Please enter both email and password.");
+    if (!enteredEmail) {
+        showError("Please enter your email.");
+        return;
+    }
+    if (!enteredPass) {
+        showError("Please enter your password.");
         return;
     }
 
-    if (enteredEmail !== CADET_EMAIL.toLowerCase()) {
-        showError("Incorrect email address.");
+    if (enteredEmail !== CADET_EMAIL.toLowerCase().trim()) {
+        showError("Email does not match: " + CADET_EMAIL);
         return;
     }
 
-    if (enteredPass !== CADET_PASS) {
+    if (enteredPass !== CADET_PASS.trim()) {
         showError("Incorrect password.");
         return;
     }
@@ -79,20 +82,23 @@ function handleLogin() {
     emailInput.value = "";
     passInput.value = "";
 
-    // Connect to chat room
+    // Connect to shared room
     roomRef = db.ref("rooms/" + SHARED_ROOM_ID);
 
-    // Force smooth screen transition
-    authScreen.style.display = "none";
+    // Force hide auth and show main chat screen
+    authScreen.style.setProperty("display", "none", "important");
     mainApp.classList.remove("hidden");
-    mainApp.style.display = "flex";
+    mainApp.style.setProperty("display", "flex", "important");
 
-    // Set online presence in lab
-    const presenceRef = roomRef.child("cadet_online");
-    presenceRef.set(true);
-    presenceRef.onDisconnect().set(false);
+    // Track active presence in lab
+    try {
+        const presenceRef = roomRef.child("cadet_online");
+        presenceRef.set(true);
+        presenceRef.onDisconnect().set(false);
+    } catch (e) {
+        console.warn("Presence err:", e);
+    }
 
-    // Start lab countdown and message listener
     startLabTimer();
     listenForMessages();
 }
@@ -100,10 +106,9 @@ function handleLogin() {
 function showError(msg) {
     authError.innerText = msg;
     authError.classList.remove("hidden");
-    authError.style.display = "block";
 }
 
-// Click and Enter key listeners for login
+// Event Listeners for Login
 authBtn.addEventListener("click", handleLogin);
 passInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") handleLogin();
@@ -159,6 +164,7 @@ function listenForMessages() {
 
     roomRef.child("messages").on("child_added", (snapshot) => {
         const data = snapshot.val();
+        if (!data) return;
         renderMessage(data);
 
         // Sound chime for incoming message from father
@@ -170,7 +176,8 @@ function listenForMessages() {
 
 function renderMessage(data) {
     const isCadet = data.sender === "cadet";
-    const dateObj = new Date(data.timestamp);
+    const ts = data.timestamp || Date.now();
+    const dateObj = new Date(ts);
     const dateStr = dateObj.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
     const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
 
@@ -192,7 +199,7 @@ function renderMessage(data) {
                 ? "bg-gradient-to-br from-[#E2BE58] via-[#C59B27] to-[#A07615] text-[#0A0A0E] font-medium rounded-br-xs shadow-[#D4AF37]/10" 
                 : "bg-[#181820] text-stone-200 border border-[#D4AF37]/30 rounded-bl-xs shadow-black"
         }">
-            <div class="whitespace-pre-wrap break-words">${escapeHTML(data.text)}</div>
+            <div class="whitespace-pre-wrap break-words">${escapeHTML(data.text || "")}</div>
             <div class="flex items-center justify-end gap-1 text-[10px] ${isCadet ? "text-[#3D2C02] font-semibold" : "text-[#D4AF37]/80"} mt-1">
                 <span>${timeStr}</span>
                 ${isCadet ? '<span class="font-bold text-black">✓✓</span>' : ''}
@@ -206,6 +213,7 @@ function renderMessage(data) {
 
 function startLabTimer() {
     let timeLeft = 30 * 60;
+    if (labTimerInterval) clearInterval(labTimerInterval);
     labTimerInterval = setInterval(() => {
         timeLeft--;
         if (timeLeft <= 0) {
