@@ -52,7 +52,7 @@ let soundEnabled = true;
 let burnerEnabled = false;
 let activeDisguise = "gdb";
 
-// ==================== AUTHENTICATION (NO CREDENTIAL PERSISTENCE) ====================
+// ==================== AUTHENTICATION (ZERO PERSISTENCE) ====================
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const email = cadetEmailInput.value.trim().toLowerCase();
@@ -79,7 +79,7 @@ function initCadetSession() {
   messageInput.focus();
 }
 
-// ==================== PRESENCE & LATENCY MONITOR ====================
+// ==================== PRESENCE & PING RADAR ====================
 function setupPresence() {
   const cadetOnlineRef = presenceRef.child("cadet_online");
   cadetOnlineRef.set(true);
@@ -107,10 +107,18 @@ function startPingMonitor() {
   }, 10000);
 }
 
-// ==================== REALTIME MESSAGING ====================
+// ==================== SEND MESSAGE + WAKE-UP PUSH ENGINE ====================
 messageForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = messageInput.value.trim();
+  if (!text) return;
+
+  sendMessage(text);
+  messageInput.value = "";
+});
+
+// Central message dispatcher (used by input bar and quick chips)
+function sendMessage(text) {
   if (!text) return;
 
   const msgData = {
@@ -120,11 +128,28 @@ messageForm.addEventListener("submit", (e) => {
     read: false
   };
 
+  // 1. Write message to Firebase Realtime Database
   roomRef.child("messages").push(msgData);
-  messageInput.value = "";
-  stopTyping();
-});
 
+  // 2. Fetch Father's mobile push subscription and trigger the lock-screen wake up
+  roomRef.child("parent_push_sub").once("value", (snap) => {
+    const subscription = snap.val();
+    if (subscription) {
+      fetch("https://parentportal-seven.vercel.app/api/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: text,
+          subscription: subscription
+        })
+      }).catch((err) => console.log("Push trigger notice:", err));
+    }
+  });
+
+  stopTyping();
+}
+
+// ==================== MESSAGE LISTENERS & RECEIPTS ====================
 function setupMessageListeners() {
   const messagesRef = roomRef.child("messages");
 
@@ -143,7 +168,7 @@ function setupMessageListeners() {
     }
   });
 
-  // On Message Removed
+  // On Message Removed (Sync deletion)
   messagesRef.on("child_removed", (snapshot) => {
     const el = document.getElementById(`msg-${snapshot.key}`);
     if (el) {
@@ -152,16 +177,16 @@ function setupMessageListeners() {
     }
   });
 
-  // On Message Status Updated (Double Blue Tick)
+  // On Message Read Status Update (Double Blue Ticks)
   messagesRef.on("child_changed", (snapshot) => {
     const key = snapshot.key;
     const val = snapshot.val();
     const tickEl = document.getElementById(`tick-${key}`);
     if (tickEl && val.read) {
       tickEl.innerHTML = "✓✓";
-      tickEl.className = "text-[11px] font-bold text-cyan-400";
+      tickEl.className = "text-[11px] font-bold text-cyan-400"; // WhatsApp Blue
 
-      // If Ephemeral Burner active, wipe after 60s
+      // If Ephemeral Burner active, auto-wipe message after 60s
       if (burnerEnabled && val.sender === "cadet") {
         setTimeout(() => {
           messagesRef.child(key).remove();
@@ -180,7 +205,9 @@ function renderMessage(key, msg) {
   div.className = `flex flex-col ${isCadet ? "items-end" : "items-start"} transition-all duration-200`;
 
   const timeStr = new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const tickIcon = msg.read ? `<span id="tick-${key}" class="text-[11px] font-bold text-cyan-400">✓✓</span>` : `<span id="tick-${key}" class="text-[11px] font-bold text-gray-400">✓</span>`;
+  const tickIcon = msg.read 
+    ? `<span id="tick-${key}" class="text-[11px] font-bold text-cyan-400">✓✓</span>` 
+    : `<span id="tick-${key}" class="text-[11px] font-bold text-gray-400">✓</span>`;
 
   div.innerHTML = `
     <div class="group relative max-w-[82%] sm:max-w-[70%]">
@@ -214,7 +241,7 @@ clearChatBtn.addEventListener("click", () => {
   }
 });
 
-// Subtle Audio Chime (Web Audio API - No MP3 Download)
+// Subtle Arrival Audio Chime (Synthesized via Web Audio API)
 function playChime() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -254,16 +281,12 @@ function setupTypingListeners() {
   });
 }
 
-// Quick Chips
+// ==================== QUICK LAB PRESETS (CHIPS) ====================
 function setupQuickChips() {
-  document.querySelectorAll(".quick-chip").forEach(chip => {
+  document.querySelectorAll(".quick-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
-      roomRef.child("messages").push({
-        sender: "cadet",
-        text: chip.innerText.trim(),
-        timestamp: Date.now(),
-        read: false
-      });
+      const text = chip.innerText.trim();
+      sendMessage(text);
     });
   });
 }
@@ -273,9 +296,9 @@ function setupSettings() {
   openSettingsBtn.addEventListener("click", () => settingsModal.classList.remove("hidden"));
   closeSettingsBtn.addEventListener("click", () => settingsModal.classList.add("hidden"));
 
-  fontSizeBtns.forEach(btn => {
+  fontSizeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      fontSizeBtns.forEach(b => {
+      fontSizeBtns.forEach((b) => {
         b.className = "font-size-btn py-1.5 rounded-lg bg-[#241c0b] border border-yellow-600/30 text-xs text-yellow-300";
       });
       btn.className = "font-size-btn py-1.5 rounded-lg bg-yellow-600/40 border border-yellow-400 text-xs text-white font-bold";
@@ -326,7 +349,7 @@ DEPMOD  /lib/modules/5.15.0-89-generic
       </pre>
     `;
   } else {
-    // Default: GNU GDB Quicksort
+    // Default: GNU GDB C++ Quicksort
     panicContent.innerHTML = `
       <div class="flex items-center justify-between pb-3 border-b border-gray-800 text-gray-400">
         <span>GNU gdb (Ubuntu 12.1-0ubuntu1~22.04) 12.1</span>
