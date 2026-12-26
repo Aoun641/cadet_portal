@@ -1,4 +1,15 @@
-// YOUR OFFICIAL FIREBASE KEYS PRE-CONFIGURED
+// =============================================================================
+// 1. SET YOUR CADET EMAIL & PASSWORD
+// =============================================================================
+const CADET_EMAIL    = "aounbanbhan151@gmail.com";    // <--- Your Cadet Login Email
+const CADET_PASS     = "aoun151";          // <--- Your Cadet Login Password
+
+// SHARED CHANNEL (Must match parent_portal exactly)
+const SHARED_ROOM_ID = "private_family_chat_channel_9988";
+
+// =============================================================================
+// 2. FIREBASE CONFIGURATION
+// =============================================================================
 const firebaseConfig = {
     apiKey: "AIzaSyC0OH-tUZUo-rmIcAeqgvHCfe_Tci3-Vrc",
     authDomain: "aounhide.firebaseapp.com",
@@ -9,166 +20,193 @@ const firebaseConfig = {
     appId: "1:287108297596:web:5a12b7cce6f190c636eaf9"
 };
 
-// Initialize Firebase Realtime Cloud
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 let roomRef = null;
-let inPanic = false;
-let labTimeSeconds = 30 * 60;
 let lastRenderedDate = null;
+let labTimerInterval = null;
+let audioContext = null;
 
-// 1. F2 Panic Switch Listener
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'F2') {
-        e.preventDefault();
-        emergencyDisguise();
-    }
-});
+// DOM Elements
+const authScreen = document.getElementById("auth-screen");
+const mainApp = document.getElementById("main-app");
+const panicScreen = document.getElementById("panic-screen");
+const emailInput = document.getElementById("auth-email");
+const passInput = document.getElementById("auth-pass");
+const authBtn = document.getElementById("auth-btn");
+const authError = document.getElementById("auth-error");
+const msgContainer = document.getElementById("message-container");
+const msgInput = document.getElementById("message-input");
+const sendBtn = document.getElementById("send-btn");
+const timerDisplay = document.getElementById("timer-display");
+const panicToggleBtn = document.getElementById("panic-toggle-btn");
 
-function emergencyDisguise() {
-    inPanic = !inPanic;
-    document.getElementById('panic-screen').classList.toggle('hidden', !inPanic);
-}
+// =============================================================================
+// 3. LAB LOGIN (NEVER SAVED LOCALLY ON LAB PC)
+// =============================================================================
+authBtn.addEventListener("click", () => {
+    const enteredEmail = emailInput.value.trim().toLowerCase();
+    const enteredPass = passInput.value.trim();
 
-// 2. Format Real Time & Date
-function getFormattedTime(date = new Date()) {
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-}
-
-function getFormattedDayDate(date = new Date()) {
-    const today = new Date();
-    if (date.toDateString() === today.toDateString()) {
-        return `TODAY • ${date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`;
-    }
-    return date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function checkAndInjectDateSeparator(container, date = new Date()) {
-    const dateStr = date.toDateString();
-    if (lastRenderedDate !== dateStr) {
-        lastRenderedDate = dateStr;
-        const separator = document.createElement('div');
-        separator.className = 'terminal-date-divider my-3 text-center';
-        separator.innerHTML = `<span class="bg-[#222] border border-[#333] text-gray-400 text-[11px] px-3 py-1 rounded-full">📅 // [${getFormattedDayDate(date)}] //</span>`;
-        container.appendChild(separator);
-    }
-}
-
-// 3. Connect to Private Cloud Family Room
-function connectTerminal() {
-    const email = document.getElementById('cadet-email').value.trim().toLowerCase();
-    const pass = document.getElementById('cadet-pass').value.trim();
-
-    if (!email || !pass) {
-        alert("CRITICAL ERROR: Node Identifier and Access Token required.");
+    if (enteredEmail !== CADET_EMAIL.toLowerCase() || enteredPass !== CADET_PASS) {
+        authError.innerText = "Invalid credentials. Please verify.";
+        authError.classList.remove("hidden");
         return;
     }
 
-    // Hash Email + Passkey into a unique secure room ID
-    const cleanRoomKey = btoa(email + ":::" + pass).replace(/[/+=]/g, "_");
-    roomRef = db.ref("rooms/" + cleanRoomKey);
+    authError.classList.add("hidden");
+    emailInput.value = "";
+    passInput.value = "";
 
-    // Switch view to chat
-    document.getElementById('login-panel').classList.add('hidden');
-    document.getElementById('chat-panel').classList.remove('hidden');
-    document.getElementById('session-tag').classList.remove('hidden');
-    document.getElementById('lab-timer-container').classList.remove('hidden');
-    document.getElementById('lab-timer-container').classList.add('flex');
+    roomRef = db.ref("rooms/" + SHARED_ROOM_ID);
+
+    authScreen.classList.add("hidden");
+    mainApp.classList.remove("hidden");
+
+    // Track Cadet Lab status
+    const presenceRef = roomRef.child("cadet_online");
+    presenceRef.set(true);
+    presenceRef.onDisconnect().set(false);
 
     startLabTimer();
+    listenForMessages();
+});
 
-    // Notify Father's phone that Cadet is LIVE in the lab
-    const statusRef = roomRef.child("cadet_online");
-    statusRef.set(true);
-    statusRef.onDisconnect().set(false); // When tab closes, set offline immediately
-
-    // Listen for real-time incoming messages from Father
-    const container = document.getElementById('messages-container');
-    roomRef.child("messages").on("child_added", (snapshot) => {
-        const msg = snapshot.val();
-        checkAndInjectDateSeparator(container, new Date(msg.timestamp || Date.now()));
-        if (msg.sender === "parent") {
-            renderFatherMessage(msg.text, msg.time);
-        }
+// F2 Panic Button listeners
+window.addEventListener("keydown", (e) => {
+    if (e.key === "F2") {
+        e.preventDefault();
+        panicScreen.classList.toggle("hidden");
+    }
+});
+if (panicToggleBtn) {
+    panicToggleBtn.addEventListener("click", () => {
+        panicScreen.classList.toggle("hidden");
     });
-
-    document.getElementById('message-input').focus();
 }
 
-function startLabTimer() {
-    const timerElem = document.getElementById('lab-countdown');
-    setInterval(() => {
-        if (labTimeSeconds > 0) {
-            labTimeSeconds--;
-            const mins = Math.floor(labTimeSeconds / 60).toString().padStart(2, '0');
-            const secs = (labTimeSeconds % 60).toString().padStart(2, '0');
-            timerElem.innerText = `${mins}:${secs}`;
-            if (labTimeSeconds < 300) {
-                timerElem.className = "text-red-400 font-bold text-xs tracking-wider animate-pulse";
-            }
-        }
-    }, 1000);
-}
+// Send Message Listeners
+sendBtn.addEventListener("click", sendMessage);
+msgInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
 
-function insertMacro(text) {
-    const input = document.getElementById('message-input');
-    input.value = text;
-    input.focus();
-}
-
-// 4. Send Message to Cloud
-function sendMessage(e) {
-    if (e) e.preventDefault();
-    const input = document.getElementById('message-input');
-    const text = input.value.trim();
+function sendMessage() {
+    const text = msgInput.value.trim();
     if (!text || !roomRef) return;
 
-    const now = new Date();
-    const timeStr = getFormattedTime(now);
-
-    // Push to Google Firebase Cloud
     roomRef.child("messages").push({
         sender: "cadet",
         text: text,
-        time: timeStr,
         timestamp: Date.now()
     });
 
-    const container = document.getElementById('messages-container');
-    checkAndInjectDateSeparator(container, now);
-
-    // Render on screen
-    const div = document.createElement('div');
-    div.className = "bg-[#16222a] border-l-4 border-blue-500 p-3 rounded-lg text-sm shadow-sm";
-    div.innerHTML = `
-        <div class="flex items-center justify-between text-xs text-blue-400 font-bold mb-1">
-            <span>[DISPATCH: CADET AOUN]</span>
-            <span class="text-gray-400 font-normal text-[11px]">${timeStr} <span class="text-emerald-400 font-bold">✓✓ [ACK:200]</span></span>
-        </div>
-        <div class="text-gray-100 font-mono">${escapeHTML(text)}</div>
-    `;
-
-    container.appendChild(div);
-    input.value = '';
-    container.scrollTop = container.scrollHeight;
+    msgInput.value = "";
+    msgInput.focus();
 }
 
-function renderFatherMessage(text, timeStr) {
-    const container = document.getElementById('messages-container');
-    const div = document.createElement('div');
-    div.className = "bg-[#242118] border-l-4 border-amber-500 p-3 rounded-lg text-sm shadow-sm";
-    div.innerHTML = `
-        <div class="flex items-center justify-between text-xs text-amber-400 font-bold mb-1">
-            <span>[TRANSMISSION FROM: FATHER]</span>
-            <span class="text-gray-400 font-normal text-[11px]">${timeStr}</span>
+function listenForMessages() {
+    let isInitialLoad = true;
+
+    roomRef.child("messages").once("value", () => {
+        isInitialLoad = false;
+    });
+
+    roomRef.child("messages").on("child_added", (snapshot) => {
+        const data = snapshot.val();
+        renderMessage(data);
+
+        // Chime for incoming message from father
+        if (!isInitialLoad && data.sender === "parent") {
+            playLuxuryChime();
+        }
+    });
+}
+
+// =============================================================================
+// 4. THEME 5 (GOLD LUXURY) MESSAGE RENDERING
+// =============================================================================
+function renderMessage(data) {
+    const isCadet = data.sender === "cadet";
+    const dateObj = new Date(data.timestamp);
+    const dateStr = dateObj.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    // Date Divider (Gold Capsule)
+    if (lastRenderedDate !== dateStr) {
+        lastRenderedDate = dateStr;
+        const dateBadge = document.createElement("div");
+        dateBadge.className = "flex justify-center my-3";
+        dateBadge.innerHTML = `<span class="bg-[#181820] text-[#D4AF37] border border-[#D4AF37]/30 text-[11px] font-semibold px-3 py-1 rounded-full shadow">${dateStr}</span>`;
+        msgContainer.appendChild(dateBadge);
+    }
+
+    const msgDiv = document.createElement("div");
+    msgDiv.className = `flex flex-col ${isCadet ? "items-end" : "items-start"} mb-2.5`;
+
+    msgDiv.innerHTML = `
+        <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-[13.5px] leading-relaxed shadow-lg ${
+            isCadet 
+                ? "bg-gradient-to-br from-[#E2BE58] via-[#C59B27] to-[#A07615] text-[#0A0A0E] font-medium rounded-br-xs shadow-[#D4AF37]/10" 
+                : "bg-[#181820] text-stone-200 border border-[#D4AF37]/30 rounded-bl-xs shadow-black"
+        }">
+            <div class="whitespace-pre-wrap break-words">${escapeHTML(data.text)}</div>
+            <div class="flex items-center justify-end gap-1 text-[10px] ${isCadet ? "text-[#3D2C02] font-semibold" : "text-[#D4AF37]/80"} mt-1">
+                <span>${timeStr}</span>
+                ${isCadet ? '<span class="font-bold text-black">✓✓</span>' : ''}
+            </div>
         </div>
-        <div class="text-gray-100 font-mono">${escapeHTML(text)}</div>
     `;
-    container.appendChild(div);
-    container.scrollTop = container.scrollHeight;
+
+    msgContainer.appendChild(msgDiv);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+}
+
+function startLabTimer() {
+    let timeLeft = 30 * 60;
+    labTimerInterval = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+            clearInterval(labTimerInterval);
+            timerDisplay.innerText = "00:00 (Expired)";
+            return;
+        }
+        const m = Math.floor(timeLeft / 60).toString().padStart(2, "0");
+        const s = (timeLeft % 60).toString().padStart(2, "0");
+        timerDisplay.innerText = `${m}:${s}`;
+    }, 1000);
+}
+
+function playLuxuryChime() {
+    try {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, audioContext.currentTime); // D5
+        osc.frequency.setValueAtTime(880, audioContext.currentTime + 0.1); // A5
+        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.35);
+
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.35);
+    } catch (e) {}
 }
 
 function escapeHTML(str) {
-    return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+    const p = document.createElement("p");
+    p.textContent = str;
+    return p.innerHTML;
 }
