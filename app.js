@@ -1,10 +1,10 @@
 // =============================================================================
-// 1. SET YOUR CADET EMAIL & PASSWORD
+// 1. YOUR CADET CREDENTIALS (Pre-configured for you)
 // =============================================================================
-const CADET_EMAIL    = "aounbanbhan151@gmail.com";    // <--- Your Cadet Login Email
-const CADET_PASS     = "aoun151";          // <--- Your Cadet Login Password
+const CADET_EMAIL    = "aounbanbhan151@gmail.com";  // <--- Your Email (keep quotes "")
+const CADET_PASS     = "12345678";                  // <--- CHANGE THIS TO YOUR EXACT PASSWORD
 
-// SHARED CHANNEL (Must match parent_portal exactly)
+// SHARED CHANNEL (Must match parent_portal app.js exactly)
 const SHARED_ROOM_ID = "private_family_chat_channel_9988";
 
 // =============================================================================
@@ -20,7 +20,14 @@ const firebaseConfig = {
     appId: "1:287108297596:web:5a12b7cce6f190c636eaf9"
 };
 
-firebase.initializeApp(firebaseConfig);
+// Initialize Firebase
+try {
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+} catch (e) {
+    console.error("Firebase init error:", e);
+}
 const db = firebase.database();
 
 let roomRef = null;
@@ -43,50 +50,84 @@ const timerDisplay = document.getElementById("timer-display");
 const panicToggleBtn = document.getElementById("panic-toggle-btn");
 
 // =============================================================================
-// 3. LAB LOGIN (NEVER SAVED LOCALLY ON LAB PC)
+// 3. LOGIN CONTROLLER (BUTTON CLICK & ENTER KEY SUPPORT)
 // =============================================================================
-authBtn.addEventListener("click", () => {
-    const enteredEmail = emailInput.value.trim().toLowerCase();
-    const enteredPass = passInput.value.trim();
+function handleLogin() {
+    const enteredEmail = (emailInput.value || "").trim().toLowerCase();
+    const enteredPass  = (passInput.value || "").trim();
 
-    if (enteredEmail !== CADET_EMAIL.toLowerCase() || enteredPass !== CADET_PASS) {
-        authError.innerText = "Invalid credentials. Please verify.";
-        authError.classList.remove("hidden");
+    if (!enteredEmail || !enteredPass) {
+        showError("Please enter both email and password.");
         return;
     }
 
+    if (enteredEmail !== CADET_EMAIL.toLowerCase()) {
+        showError("Incorrect email address.");
+        return;
+    }
+
+    if (enteredPass !== CADET_PASS) {
+        showError("Incorrect password.");
+        return;
+    }
+
+    // Hide error
     authError.classList.add("hidden");
+    authError.innerText = "";
+
+    // Clear inputs for lab privacy
     emailInput.value = "";
     passInput.value = "";
 
+    // Connect to chat room
     roomRef = db.ref("rooms/" + SHARED_ROOM_ID);
 
-    authScreen.classList.add("hidden");
+    // Force smooth screen transition
+    authScreen.style.display = "none";
     mainApp.classList.remove("hidden");
+    mainApp.style.display = "flex";
 
-    // Track Cadet Lab status
+    // Set online presence in lab
     const presenceRef = roomRef.child("cadet_online");
     presenceRef.set(true);
     presenceRef.onDisconnect().set(false);
 
+    // Start lab countdown and message listener
     startLabTimer();
     listenForMessages();
+}
+
+function showError(msg) {
+    authError.innerText = msg;
+    authError.classList.remove("hidden");
+    authError.style.display = "block";
+}
+
+// Click and Enter key listeners for login
+authBtn.addEventListener("click", handleLogin);
+passInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleLogin();
+});
+emailInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleLogin();
 });
 
-// F2 Panic Button listeners
+// =============================================================================
+// 4. PANIC BUTTON & MESSAGING
+// =============================================================================
 window.addEventListener("keydown", (e) => {
     if (e.key === "F2") {
         e.preventDefault();
         panicScreen.classList.toggle("hidden");
     }
 });
+
 if (panicToggleBtn) {
     panicToggleBtn.addEventListener("click", () => {
         panicScreen.classList.toggle("hidden");
     });
 }
 
-// Send Message Listeners
 sendBtn.addEventListener("click", sendMessage);
 msgInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -120,16 +161,13 @@ function listenForMessages() {
         const data = snapshot.val();
         renderMessage(data);
 
-        // Chime for incoming message from father
+        // Sound chime for incoming message from father
         if (!isInitialLoad && data.sender === "parent") {
             playLuxuryChime();
         }
     });
 }
 
-// =============================================================================
-// 4. THEME 5 (GOLD LUXURY) MESSAGE RENDERING
-// =============================================================================
 function renderMessage(data) {
     const isCadet = data.sender === "cadet";
     const dateObj = new Date(data.timestamp);
@@ -195,8 +233,8 @@ function playLuxuryChime() {
         gain.connect(audioContext.destination);
 
         osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, audioContext.currentTime); // D5
-        osc.frequency.setValueAtTime(880, audioContext.currentTime + 0.1); // A5
+        osc.frequency.setValueAtTime(587.33, audioContext.currentTime);
+        osc.frequency.setValueAtTime(880, audioContext.currentTime + 0.1);
         gain.gain.setValueAtTime(0.2, audioContext.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.35);
 
