@@ -1,239 +1,290 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Aoun</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #070709;
-        }
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #3a2e15; border-radius: 10px; }
-        .gold-glow { box-shadow: 0 0 35px -5px rgba(212, 175, 55, 0.28); }
-        .gold-border { border: 1px solid rgba(212, 175, 55, 0.35); }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aoun</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 20%, #161208 0%, #0a0803 60%, #040301 100%);
+      color: #e6dfd5;
+      overflow-x: hidden;
+    }
+    .mono-font { font-family: 'JetBrains Mono', monospace; }
+    .gold-glow {
+      box-shadow: 0 0 35px -5px rgba(212, 175, 55, 0.25);
+    }
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fceda6 0%, #d4af37 60%, #aa8010 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-button {
+      background: linear-gradient(135deg, #e5c058 0%, #c49a2c 50%, #997314 100%);
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+      transition: all 0.2s ease;
+    }
+    .gold-button:hover {
+      background: linear-gradient(135deg, #f3d06f 0%, #d4af37 50%, #ad841a 100%);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.45);
+      transform: translateY(-1px);
+    }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(10, 8, 3, 0.8); }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.3); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.6); }
+  </style>
 </head>
-<body class="h-screen w-screen flex items-center justify-center p-0 md:p-4 overflow-hidden select-none bg-[#070709]">
+<body class="min-h-screen flex flex-col justify-center items-center p-3 select-none">
 
-    <!-- ========================================== -->
-    <!-- 1. AUTH SCREEN (HD AOUN PROFILE)           -->
-    <!-- ========================================== -->
-    <div id="auth-screen" class="w-[92%] max-w-sm bg-[#111116] p-8 rounded-3xl gold-border gold-glow flex flex-col items-center">
-        <div class="relative w-28 h-28 mb-4">
-            <div class="w-full h-full rounded-full p-[3px] bg-gradient-to-tr from-[#8a6b1f] via-[#E2BE58] to-[#F7E7A9] shadow-2xl">
-                <div class="w-full h-full rounded-full overflow-hidden bg-[#181820] flex items-center justify-center">
-                    <img src="aoun.jpg" alt="Aoun" 
-                         onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'w-full h-full bg-[#181820] flex items-center justify-center text-3xl font-bold text-[#F5DF88]\'>A</div>';"
-                         class="w-full h-full object-cover object-[center_15%] scale-110">
-                </div>
-            </div>
-            <span class="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-[#111116] rounded-full shadow-md"></span>
+  <!-- ==================== 1. EMERGENCY PANIC SCREEN (F2 Trigger) ==================== -->
+  <div id="panicScreen" class="fixed inset-0 z-50 bg-[#0d1117] text-gray-200 mono-font text-xs p-6 overflow-y-auto hidden">
+    <div id="panicContent" class="max-w-4xl mx-auto space-y-2">
+      <!-- Disguise template injected dynamically via settings -->
+    </div>
+    <div class="fixed bottom-4 right-6 text-[10px] text-gray-600">Press ESC to return</div>
+  </div>
+
+  <!-- ==================== 2. CADET LOGIN CARD ==================== -->
+  <div id="loginCard" class="w-full max-w-md bg-[#130f06]/90 border border-yellow-600/30 rounded-2xl p-8 gold-glow relative backdrop-blur-xl">
+    <div class="flex flex-col items-center text-center mb-7">
+      <div class="relative w-28 h-28 rounded-full p-1 bg-gradient-to-tr from-yellow-700 via-yellow-400 to-amber-200 shadow-xl mb-4">
+        <div class="w-full h-full rounded-full overflow-hidden bg-black/60 border-2 border-black/80 flex items-center justify-center">
+          <img 
+            src="aoun.jpg" 
+            alt="Cadet Aoun" 
+            class="w-full h-full object-cover object-[center_15%] scale-110"
+            onerror="this.onerror=null; this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png';"
+          />
         </div>
-
-        <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#F5DF88] to-[#C59B27] tracking-wide">Aoun</h1>
-        <p class="text-xs text-stone-400 mt-1 mb-6">Enter Lab Session Passkey</p>
-
-        <div class="w-full space-y-4">
-            <div>
-                <label class="block text-[11px] uppercase tracking-wider font-semibold text-[#D4AF37] mb-1">Email</label>
-                <input id="auth-email" type="email" placeholder="aounbanbhan151@gmail.com" 
-                    class="w-full px-4 py-2.5 bg-[#181820] gold-border rounded-xl text-sm text-stone-200 focus:outline-none focus:border-[#F5DF88] transition">
-            </div>
-            <div>
-                <label class="block text-[11px] uppercase tracking-wider font-semibold text-[#D4AF37] mb-1">Password</label>
-                <input id="auth-pass" type="password" placeholder="••••••••" 
-                    class="w-full px-4 py-2.5 bg-[#181820] gold-border rounded-xl text-sm text-stone-200 focus:outline-none focus:border-[#F5DF88] transition">
-            </div>
-            <div id="auth-error" class="text-xs text-rose-400 font-medium hidden text-center py-1 bg-rose-950/40 rounded-lg border border-rose-800/40"></div>
-            <button id="auth-btn" type="button"
-                class="w-full py-3 bg-gradient-to-r from-[#AA7C11] via-[#D4AF37] to-[#AA7C11] hover:brightness-110 text-stone-950 font-bold text-sm rounded-xl shadow-lg transition active:scale-[0.98] cursor-pointer">
-                Sign In
-            </button>
-        </div>
+        <span class="absolute bottom-1 right-2 w-4 h-4 bg-emerald-500 rounded-full border-2 border-[#130f06]"></span>
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-wide gold-gradient-text uppercase">Aoun</h1>
+      <p class="text-xs text-yellow-500/70 tracking-widest uppercase mt-0.5">Cadet Portal • Lab Terminal</p>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 2. MAIN CHAT APP (GOLD LUXURY THEME)       -->
-    <!-- ========================================== -->
-    <div id="main-app" class="w-full h-full md:max-w-2xl md:h-[94vh] bg-[#0E0E12] rounded-none md:rounded-3xl shadow-2xl flex flex-col gold-border gold-glow hidden overflow-hidden relative">
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-yellow-400/80 uppercase tracking-wider mb-1.5">Official Cadet ID</label>
+        <input 
+          type="email" 
+          id="cadetEmail" 
+          required 
+          autocomplete="off"
+          placeholder="aounbanbhan151@gmail.com"
+          class="w-full px-4 py-3 bg-[#0a0803] border border-yellow-600/30 rounded-xl text-yellow-100 placeholder-yellow-800/40 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition text-sm"
+        />
+      </div>
 
-        <!-- Header Bar with Audio & Video Call Buttons -->
-        <div class="bg-[#121217]/95 backdrop-blur-md px-5 py-3.5 border-b border-[#D4AF37]/20 flex items-center justify-between z-10">
-            <div class="flex items-center gap-3">
-                <div class="relative">
-                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#947126] via-[#D4AF37] to-[#F7E7A9] p-[2px] shadow">
-                        <div class="w-full h-full rounded-full bg-[#181820] flex items-center justify-center font-bold text-[#F5DF88] text-base">
-                            B
-                        </div>
-                    </div>
-                    <span id="status-dot" class="absolute bottom-0 right-0 w-3 h-3 bg-slate-500 border-2 border-[#121217] rounded-full"></span>
-                </div>
-                <div>
-                    <h2 class="text-sm font-bold text-[#F5DF88] flex items-center gap-1.5">
-                        Baba
-                        <span class="text-xs">❤️</span>
-                    </h2>
-                    <span id="parent-status" class="text-[11px] text-slate-400 font-medium">Offline</span>
-                </div>
-            </div>
+      <div>
+        <label class="block text-xs font-semibold text-yellow-400/80 uppercase tracking-wider mb-1.5">Lab Access Key</label>
+        <input 
+          type="password" 
+          id="cadetPassword" 
+          required 
+          autocomplete="off"
+          placeholder="••••••••"
+          class="w-full px-4 py-3 bg-[#0a0803] border border-yellow-600/30 rounded-xl text-yellow-100 placeholder-yellow-800/40 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition text-sm"
+        />
+      </div>
 
-            <!-- Action Controls: Audio Call, Video Call, Clear Chat, F2 -->
-            <div class="flex items-center gap-2">
-                <!-- Audio Call Button -->
-                <button id="start-audio-call" title="Start Audio Call" 
-                    class="w-9 h-9 rounded-full bg-[#181820] gold-border text-[#F5DF88] hover:bg-[#D4AF37] hover:text-black flex items-center justify-center transition active:scale-95 shadow cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                    </svg>
-                </button>
+      <p id="loginError" class="text-rose-400 text-xs text-center hidden">Invalid credentials. Access Denied.</p>
 
-                <!-- Video Call Button -->
-                <button id="start-video-call" title="Start Video Call" 
-                    class="w-9 h-9 rounded-full bg-[#181820] gold-border text-[#F5DF88] hover:bg-[#D4AF37] hover:text-black flex items-center justify-center transition active:scale-95 shadow cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                    </svg>
-                </button>
+      <button 
+        type="submit" 
+        class="w-full py-3.5 mt-2 gold-button rounded-xl font-bold text-black tracking-wider text-sm transition uppercase">
+        Authorize Session
+      </button>
+    </form>
 
-                <!-- Clear Chat -->
-                <button id="clear-all-btn" title="Clear Entire Chat" 
-                    class="bg-[#181820] border border-rose-900/50 hover:border-rose-500 text-rose-400 text-xs px-2.5 py-1.5 rounded-full transition active:scale-95 cursor-pointer flex items-center gap-1">
-                    <span>🗑️</span>
-                </button>
+    <div class="mt-6 pt-4 border-t border-yellow-900/40 flex justify-between items-center text-[11px] text-yellow-600/60">
+      <span>Zero Credentials Stored</span>
+      <span class="mono-font">Panic: [F2]</span>
+    </div>
+  </div>
 
-                <!-- F2 Safety Notes -->
-                <button id="panic-toggle-btn" type="button" title="F2 Quick Camouflage" 
-                    class="bg-[#181820] border border-[#D4AF37]/20 hover:border-[#D4AF37] text-stone-300 text-xs px-2.5 py-1.5 rounded-full transition active:scale-95 cursor-pointer font-mono font-bold">
-                    F2
-                </button>
-            </div>
+  <!-- ==================== 3. CADET ACTIVE CHAT INTERFACE ==================== -->
+  <div id="chatInterface" class="w-full max-w-4xl h-[92vh] bg-[#110d05]/95 gold-border rounded-2xl gold-glow flex flex-col hidden overflow-hidden backdrop-blur-xl relative">
+    
+    <!-- Chat Header -->
+    <header class="px-6 py-3.5 bg-[#181308]/90 border-b border-yellow-700/30 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="relative w-11 h-11 rounded-full p-[1.5px] bg-gradient-to-tr from-yellow-600 to-yellow-300">
+          <img 
+            src="aoun.jpg" 
+            alt="Aoun" 
+            class="w-full h-full rounded-full object-cover object-[center_15%] scale-110"
+            onerror="this.onerror=null; this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png';"
+          />
+          <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-[#181308]"></span>
         </div>
-
-        <!-- Chat Messages Container -->
-        <div id="message-container" class="flex-1 p-4 md:p-6 overflow-y-auto space-y-3 bg-[#09090C] relative">
-            <!-- Messages appear dynamically -->
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold gold-gradient-text tracking-wide">Aoun</h2>
+            <span class="px-2 py-0.5 rounded text-[10px] bg-yellow-500/10 text-yellow-400 border border-yellow-500/30 font-medium">CADET</span>
+            <span id="pingBadge" class="text-[10px] text-emerald-400 font-mono">⚡ 24ms</span>
+          </div>
+          <p id="parentStatusText" class="text-xs text-yellow-600/80 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-yellow-600"></span> Connecting to Father...
+          </p>
         </div>
+      </div>
 
-        <!-- Bottom Input Bar -->
-        <div class="bg-[#121217] p-3 md:p-4 border-t border-[#D4AF37]/20">
-            <div class="flex items-center gap-2 bg-[#181820] border border-[#D4AF37]/30 rounded-full px-4 py-2 focus-within:border-[#F5DF88] transition shadow-inner">
-                <span class="text-base text-[#D4AF37]/80">💬</span>
-                <input id="message-input" type="text" placeholder="Type a message..." 
-                    class="flex-1 bg-transparent text-stone-100 text-sm focus:outline-none placeholder-stone-500">
-                <button id="send-btn" type="button"
-                    class="bg-gradient-to-tr from-[#AA7C11] via-[#D4AF37] to-[#F5DF88] hover:brightness-110 text-stone-950 font-bold rounded-full px-4 py-1.5 text-xs flex items-center gap-1.5 shadow-md transition active:scale-95 cursor-pointer">
-                    <span>Send</span>
-                    <svg class="w-3.5 h-3.5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
-                    </svg>
-                </button>
-            </div>
-        </div>
+      <!-- Header Action Tools -->
+      <div class="flex items-center gap-2">
+        <!-- Settings Button -->
+        <button 
+          id="openSettingsBtn" 
+          title="Open Cadet Settings"
+          class="px-3 py-1.5 rounded-lg bg-[#221a0a] border border-yellow-600/30 text-yellow-400 text-xs font-semibold hover:border-yellow-400 transition flex items-center gap-1.5">
+          <span>⚙️</span> <span>Settings</span>
+        </button>
+
+        <!-- Clear Chat -->
+        <button 
+          id="clearChatBtn" 
+          title="Wipe Entire Chat History"
+          class="p-2 rounded-lg bg-red-950/40 border border-red-500/30 text-red-400 hover:bg-red-900/60 transition text-xs flex items-center gap-1">
+          🗑️ <span class="hidden sm:inline">Clear All</span>
+        </button>
+
+        <!-- Logout -->
+        <button 
+          id="logoutBtn" 
+          class="px-3 py-1.5 rounded-lg bg-[#221a0a] border border-yellow-600/30 text-yellow-400/80 hover:text-yellow-300 text-xs font-semibold hover:border-yellow-400 transition">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Messages Stream -->
+    <main id="messagesContainer" class="flex-1 p-5 overflow-y-auto space-y-3.5 bg-gradient-to-b from-[#0b0802] to-[#120e06]">
+      <div class="text-center my-2">
+        <span class="px-3 py-1 rounded-full text-[11px] bg-yellow-950/40 border border-yellow-700/20 text-yellow-600 tracking-wider">
+          🔒 Private Lab Stream • Dual-Tick Receipts Active
+        </span>
+      </div>
+      <!-- Messages appear dynamically -->
+    </main>
+
+    <!-- Real-time Typing Status Indicator -->
+    <div id="typingIndicator" class="px-6 py-1 text-xs text-yellow-500/70 italic hidden flex items-center gap-2">
+      <span class="inline-flex gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-bounce"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-bounce" style="animation-delay: 0.15s"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-bounce" style="animation-delay: 0.3s"></span>
+      </span>
+      <span>Father is typing...</span>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 3. REAL-TIME CALL OVERLAY (FULL SCREEN)    -->
-    <!-- ========================================== -->
-    <div id="call-modal" class="fixed inset-0 bg-black/95 z-40 hidden flex flex-col justify-between p-4 md:p-8 select-none">
-        
-        <!-- Header: Call Status & Live Timer -->
-        <div class="flex items-center justify-between text-[#F5DF88] z-20">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="call-status-label" class="text-sm font-semibold">Calling Baba...</span>
-            </div>
-            <span id="call-timer" class="text-xs text-stone-400 font-mono bg-[#181820] px-3 py-1 rounded-full border border-stone-800">00:00</span>
-        </div>
-
-        <!-- Video Stage -->
-        <div class="relative flex-1 w-full max-w-3xl mx-auto my-4 rounded-3xl overflow-hidden bg-[#121217] flex items-center justify-center border border-[#D4AF37]/30 shadow-2xl">
-            <!-- Remote Stream (Father) -->
-            <video id="remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
-            
-            <!-- Audio Call Placeholder -->
-            <div id="audio-call-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-[#101016]">
-                <div class="w-24 h-24 rounded-full bg-[#181820] gold-border flex items-center justify-center text-4xl text-[#F5DF88] shadow-2xl mb-4 animate-pulse">
-                    👨‍👦
-                </div>
-                <h3 class="text-lg font-bold text-[#F5DF88]">Baba</h3>
-                <p class="text-xs text-stone-400 mt-1">Audio Call Active</p>
-            </div>
-
-            <!-- Picture-In-Picture Local Video (Lab Webcam) -->
-            <div id="local-video-container" class="absolute bottom-4 right-4 w-28 h-36 md:w-36 md:h-48 rounded-2xl overflow-hidden border-2 border-[#D4AF37] shadow-xl bg-black">
-                <video id="local-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-            </div>
-        </div>
-
-        <!-- Controls: Mute Mic, Toggle Camera, End Call -->
-        <div class="flex items-center justify-center gap-4 z-20 pb-4">
-            <button id="toggle-mic-btn" class="w-12 h-12 rounded-full bg-[#181820] text-stone-200 border border-stone-700 flex items-center justify-center text-lg active:scale-95 transition cursor-pointer">
-                🎤
-            </button>
-            <button id="toggle-cam-btn" class="w-12 h-12 rounded-full bg-[#181820] text-stone-200 border border-stone-700 flex items-center justify-center text-lg active:scale-95 transition cursor-pointer">
-                📹
-            </button>
-            <button id="end-call-btn" class="w-14 h-14 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-2xl shadow-xl active:scale-95 transition cursor-pointer">
-                ☎️
-            </button>
-        </div>
+    <!-- Quick Lab Presets (Chips) -->
+    <div class="px-5 py-2 bg-[#140f06] border-t border-yellow-800/20 flex gap-2 overflow-x-auto no-scrollbar">
+      <button class="quick-chip px-2.5 py-1 rounded-full text-xs bg-yellow-950/60 border border-yellow-600/30 text-yellow-300 hover:bg-yellow-800/50 transition whitespace-nowrap">
+        At lab, all good 👍
+      </button>
+      <button class="quick-chip px-2.5 py-1 rounded-full text-xs bg-yellow-950/60 border border-yellow-600/30 text-yellow-300 hover:bg-yellow-800/50 transition whitespace-nowrap">
+        Class started 📚
+      </button>
+      <button class="quick-chip px-2.5 py-1 rounded-full text-xs bg-yellow-950/60 border border-yellow-600/30 text-yellow-300 hover:bg-yellow-800/50 transition whitespace-nowrap">
+        Will message in evening 🌙
+      </button>
+      <button class="quick-chip px-2.5 py-1 rounded-full text-xs bg-yellow-950/60 border border-yellow-600/30 text-yellow-300 hover:bg-yellow-800/50 transition whitespace-nowrap">
+        Officer nearby ⚠️
+      </button>
     </div>
 
-    <!-- Floating Incoming Call Alert Banner -->
-    <div id="incoming-call-modal" class="fixed top-6 left-1/2 transform -translate-x-1/2 w-[90%] max-w-sm bg-[#181820] gold-border p-4 rounded-2xl shadow-2xl z-50 hidden flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-[#D4AF37] text-black font-bold flex items-center justify-center">
-                B
-            </div>
-            <div>
-                <p id="incoming-call-type" class="text-xs text-stone-400">Incoming Call</p>
-                <h4 class="text-sm font-bold text-[#F5DF88]">Baba</h4>
-            </div>
+    <!-- Input Bar -->
+    <footer class="p-4 bg-[#181308] border-t border-yellow-700/30">
+      <form id="messageForm" class="flex items-center gap-2">
+        <input 
+          type="text" 
+          id="messageInput" 
+          autocomplete="off"
+          placeholder="Type message to Father..." 
+          class="flex-1 px-4 py-3 bg-[#0c0903] border border-yellow-600/40 rounded-xl text-yellow-100 placeholder-yellow-800/40 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition text-sm"
+        />
+        <button 
+          type="submit" 
+          id="sendBtn"
+          class="px-6 py-3 gold-button rounded-xl font-bold text-black text-sm tracking-wide uppercase transition">
+          Send
+        </button>
+      </form>
+    </footer>
+
+    <!-- ==================== 4. CADET SETTINGS MODAL ==================== -->
+    <div id="settingsModal" class="absolute inset-0 bg-black/80 backdrop-blur-md z-30 hidden flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-[#161108] border border-yellow-600/40 rounded-2xl p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-yellow-700/30">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⚙️</span>
+            <h3 class="text-base font-bold text-yellow-300">Terminal Settings</h3>
+          </div>
+          <button id="closeSettingsBtn" class="text-yellow-500 hover:text-white text-lg font-bold">✕</button>
         </div>
-        <div class="flex items-center gap-2">
-            <button id="accept-call-btn" class="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-lg shadow active:scale-95 transition cursor-pointer">
-                📞
-            </button>
-            <button id="reject-call-btn" class="w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-lg shadow active:scale-95 transition cursor-pointer">
-                ✕
-            </button>
+
+        <!-- Setting: Disguise Screen Preset -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-yellow-400">Emergency Disguise Screen (F2)</label>
+          <select id="disguisePresetSelect" class="w-full px-3 py-2 bg-[#0c0903] border border-yellow-600/30 rounded-xl text-xs text-yellow-200 focus:outline-none focus:border-yellow-400">
+            <option value="gdb">GNU C++ GDB Quicksort Debugger</option>
+            <option value="pytorch">PyTorch Deep Learning Training Loss</option>
+            <option value="kernel">Linux Kernel GCC Compilation Logs</option>
+          </select>
         </div>
+
+        <!-- Setting: Font Size -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-yellow-400">Chat Font Size</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-size="text-xs" class="font-size-btn py-1.5 rounded-lg bg-[#241c0b] border border-yellow-600/30 text-xs text-yellow-300">Compact</button>
+            <button type="button" data-size="text-sm" class="font-size-btn py-1.5 rounded-lg bg-yellow-600/40 border border-yellow-400 text-xs text-white font-bold">Normal</button>
+            <button type="button" data-size="text-base" class="font-size-btn py-1.5 rounded-lg bg-[#241c0b] border border-yellow-600/30 text-xs text-yellow-300">Large</button>
+          </div>
+        </div>
+
+        <!-- Setting: Audio Chime -->
+        <div class="flex items-center justify-between pt-2 border-t border-yellow-800/20">
+          <div>
+            <p class="text-xs font-semibold text-yellow-300">Arrival Sound Alert</p>
+            <p class="text-[10px] text-yellow-600">Play subtle chime when Father replies</p>
+          </div>
+          <input type="checkbox" id="chimeToggle" checked class="w-4 h-4 accent-yellow-500 cursor-pointer">
+        </div>
+
+        <!-- Setting: Self-Destruct Timer -->
+        <div class="flex items-center justify-between pt-2 border-t border-yellow-800/20">
+          <div>
+            <p class="text-xs font-semibold text-yellow-300">Ephemeral Burner (60s)</p>
+            <p class="text-[10px] text-yellow-600">Auto-delete texts 60s after being read</p>
+          </div>
+          <input type="checkbox" id="burnerToggle" class="w-4 h-4 accent-yellow-500 cursor-pointer">
+        </div>
+
+        <div class="pt-2">
+          <button id="saveSettingsBtn" class="w-full py-2.5 gold-button rounded-xl text-black font-bold text-xs uppercase tracking-wider">
+            Save & Apply
+          </button>
+        </div>
+      </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 4. F2 EMERGENCY SAFETY SCREEN              -->
-    <!-- ========================================== -->
-    <div id="panic-screen" class="fixed inset-0 bg-white p-8 md:p-16 overflow-y-auto hidden z-50 text-slate-800 font-sans">
-        <div class="max-w-3xl mx-auto space-y-4">
-            <p class="text-xs text-slate-400">Documentation &gt; Computer Science &gt; Algorithms</p>
-            <h1 class="text-2xl font-bold border-b pb-2">Sorting Algorithms: Quicksort Analysis</h1>
-            <p class="text-sm text-slate-600 leading-relaxed">
-                Quicksort is an efficient, general-purpose, comparison-based sorting algorithm. It utilizes divide-and-conquer principles to partition an array into smaller sub-arrays based on an assigned pivot value.
-            </p>
-            <pre class="bg-slate-50 p-4 rounded-xl text-xs font-mono border border-slate-200 text-slate-700">
-def quicksort(arr):
-    if len(arr) <= 1:
-        return arr
-    pivot = arr[len(arr) // 2]
-    left = [x for x in arr if x < pivot]
-    middle = [x for x in arr if x == pivot]
-    right = [x for x in arr if x > pivot]
-    return quicksort(left) + middle + quicksort(right)</pre>
-            <p class="text-xs text-slate-400">Press <strong>F2</strong> to return to workspace.</p>
-        </div>
-    </div>
+  </div>
 
-    <script src="app.js?v=6"></script>
+  <script src="app.js?v=2025v2"></script>
 </body>
 </html>

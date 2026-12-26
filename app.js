@@ -1,573 +1,371 @@
-// =============================================================================
-// 1. CREDENTIALS & SHARED CHANNEL
-// =============================================================================
-const CADET_EMAIL    = "aounbanbhan151@gmail.com";
-const CADET_PASS     = "12345678"; // Your Password
+// ==================== CADET APP CONFIG & CREDENTIALS ====================
+const FIREBASE_CONFIG = {
+  databaseURL: "https://aounhide-default-rtdb.firebaseio.com"
+};
+
+const CADET_USER_EMAIL = "aounbanbhan151@gmail.com";
+const CADET_PASS = "aoun151";
 const SHARED_ROOM_ID = "private_family_chat_channel_9988";
 
-// =============================================================================
-// 2. FIREBASE INITIALIZATION
-// =============================================================================
-const firebaseConfig = {
-    apiKey: "AIzaSyC0OH-tUZUo-rmIcAeqgvHCfe_Tci3-Vrc",
-    authDomain: "aounhide.firebaseapp.com",
-    databaseURL: "https://aounhide-default-rtdb.firebaseio.com",
-    projectId: "aounhide",
-    storageBucket: "aounhide.firebasestorage.app",
-    messagingSenderId: "287108297596",
-    appId: "1:287108297596:web:5a12b7cce6f190c636eaf9"
-};
-
-try {
-    if (!firebase.apps.length) {
-        firebase.initializeApp(firebaseConfig);
-    }
-} catch (e) {
-    console.error("Firebase init:", e);
+// Initialize Firebase
+if (!firebase.apps.length) {
+  firebase.initializeApp(FIREBASE_CONFIG);
 }
 const db = firebase.database();
-
-let roomRef = null;
-let lastRenderedDate = null;
-let audioContext = null;
-let ringtoneInterval = null;
-
-// WebRTC Engine Variables
-let peerConnection = null;
-let localStream = null;
-let callTimerInterval = null;
-let callSeconds = 0;
-let currentCallType = "video";
-
-const rtcConfig = {
-    iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
-    ]
-};
+const roomRef = db.ref("rooms/" + SHARED_ROOM_ID);
+const presenceRef = db.ref("presence");
+const typingRef = roomRef.child("typing");
 
 // DOM Elements
-const authScreen = document.getElementById("auth-screen");
-const mainApp = document.getElementById("main-app");
-const panicScreen = document.getElementById("panic-screen");
-const emailInput = document.getElementById("auth-email");
-const passInput = document.getElementById("auth-pass");
-const authBtn = document.getElementById("auth-btn");
-const authError = document.getElementById("auth-error");
-const msgContainer = document.getElementById("message-container");
-const msgInput = document.getElementById("message-input");
-const sendBtn = document.getElementById("send-btn");
-const panicToggleBtn = document.getElementById("panic-toggle-btn");
-const parentStatus = document.getElementById("parent-status");
-const statusDot = document.getElementById("status-dot");
-const clearAllBtn = document.getElementById("clear-all-btn");
+const loginCard = document.getElementById("loginCard");
+const loginForm = document.getElementById("loginForm");
+const cadetEmailInput = document.getElementById("cadetEmail");
+const cadetPasswordInput = document.getElementById("cadetPassword");
+const loginError = document.getElementById("loginError");
 
-// Call DOM Elements
-const startAudioCallBtn = document.getElementById("start-audio-call");
-const startVideoCallBtn = document.getElementById("start-video-call");
-const callModal = document.getElementById("call-modal");
-const incomingCallModal = document.getElementById("incoming-call-modal");
-const incomingCallTypeLabel = document.getElementById("incoming-call-type");
-const acceptCallBtn = document.getElementById("accept-call-btn");
-const rejectCallBtn = document.getElementById("reject-call-btn");
-const endCallBtn = document.getElementById("end-call-btn");
-const toggleMicBtn = document.getElementById("toggle-mic-btn");
-const toggleCamBtn = document.getElementById("toggle-cam-btn");
-const localVideo = document.getElementById("local-video");
-const remoteVideo = document.getElementById("remote-video");
-const localVideoContainer = document.getElementById("local-video-container");
-const audioCallPlaceholder = document.getElementById("audio-call-placeholder");
-const callStatusLabel = document.getElementById("call-status-label");
-const callTimer = document.getElementById("call-timer");
+const chatInterface = document.getElementById("chatInterface");
+const messagesContainer = document.getElementById("messagesContainer");
+const messageForm = document.getElementById("messageForm");
+const messageInput = document.getElementById("messageInput");
+const clearChatBtn = document.getElementById("clearChatBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const parentStatusText = document.getElementById("parentStatusText");
+const typingIndicator = document.getElementById("typingIndicator");
+const pingBadge = document.getElementById("pingBadge");
 
-// =============================================================================
-// 3. LOGIN CONTROLLER
-// =============================================================================
-function handleLogin() {
-    const enteredEmail = (emailInput.value || "").trim().toLowerCase();
-    const enteredPass  = (passInput.value || "").trim();
+const panicScreen = document.getElementById("panicScreen");
+const panicContent = document.getElementById("panicContent");
 
-    if (!enteredEmail || !enteredPass) {
-        showError("Please enter both email and password.");
-        return;
-    }
+// Settings Modal Elements
+const openSettingsBtn = document.getElementById("openSettingsBtn");
+const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+const settingsModal = document.getElementById("settingsModal");
+const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+const disguisePresetSelect = document.getElementById("disguisePresetSelect");
+const chimeToggle = document.getElementById("chimeToggle");
+const burnerToggle = document.getElementById("burnerToggle");
+const fontSizeBtns = document.querySelectorAll(".font-size-btn");
 
-    if (enteredEmail !== CADET_EMAIL.toLowerCase()) {
-        showError("Incorrect email address.");
-        return;
-    }
+let isTypingTimeout = null;
+let currentFontSize = "text-sm";
+let soundEnabled = true;
+let burnerEnabled = false;
+let activeDisguise = "gdb";
 
-    if (enteredPass !== CADET_PASS) {
-        showError("Incorrect password.");
-        return;
-    }
+// ==================== AUTHENTICATION (NO CREDENTIAL PERSISTENCE) ====================
+loginForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = cadetEmailInput.value.trim().toLowerCase();
+  const pass = cadetPasswordInput.value;
 
-    authError.classList.add("hidden");
-    emailInput.value = "";
-    passInput.value = "";
-
-    roomRef = db.ref("rooms/" + SHARED_ROOM_ID);
-
-    authScreen.style.setProperty("display", "none", "important");
-    mainApp.classList.remove("hidden");
-    mainApp.style.setProperty("display", "flex", "important");
-
-    // Online Status in Lab
-    const presenceRef = roomRef.child("cadet_online");
-    presenceRef.set(true);
-    presenceRef.onDisconnect().set(false);
-
-    // Track Parent Presence
-    roomRef.child("parent_online").on("value", (snap) => {
-        const isOnline = snap.val() === true;
-        if (isOnline) {
-            parentStatus.innerText = "Online";
-            parentStatus.className = "text-[11px] text-emerald-400 font-medium";
-            statusDot.className = "absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-[#121217] rounded-full animate-pulse";
-        } else {
-            parentStatus.innerText = "Offline";
-            parentStatus.className = "text-[11px] text-slate-400 font-medium";
-            statusDot.className = "absolute bottom-0 right-0 w-3 h-3 bg-slate-500 border-2 border-[#121217] rounded-full";
-        }
-    });
-
-    listenForMessages();
-    listenForCallSignaling();
-}
-
-function showError(msg) {
-    authError.innerText = msg;
-    authError.classList.remove("hidden");
-}
-
-authBtn.addEventListener("click", handleLogin);
-passInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
-emailInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
-
-// =============================================================================
-// 4. PANIC BUTTON (F2) — KILLS ALL MEDIA AND CALLS IMMEDIATELY
-// =============================================================================
-window.addEventListener("keydown", (e) => {
-    if (e.key === "F2") {
-        e.preventDefault();
-        triggerEmergencyPanic();
-    }
+  if (email === CADET_USER_EMAIL && pass === CADET_PASS) {
+    loginError.classList.add("hidden");
+    loginCard.classList.add("hidden");
+    chatInterface.classList.remove("hidden");
+    initCadetSession();
+  } else {
+    loginError.classList.remove("hidden");
+  }
 });
 
-if (panicToggleBtn) {
-    panicToggleBtn.addEventListener("click", triggerEmergencyPanic);
+function initCadetSession() {
+  setupPresence();
+  setupMessageListeners();
+  setupTypingListeners();
+  setupQuickChips();
+  setupSettings();
+  renderPanicDisguise();
+  startPingMonitor();
+  messageInput.focus();
 }
 
-function triggerEmergencyPanic() {
-    // Kill hardware camera, mic, and connection immediately
-    if (peerConnection || localStream) {
-        endCall();
-    }
-    stopRingtone();
-    incomingCallModal.classList.add("hidden");
-    panicScreen.classList.toggle("hidden");
-}
+// ==================== PRESENCE & LATENCY MONITOR ====================
+function setupPresence() {
+  const cadetOnlineRef = presenceRef.child("cadet_online");
+  cadetOnlineRef.set(true);
+  cadetOnlineRef.onDisconnect().set(false);
 
-// =============================================================================
-// 5. WEBRTC ENGINE (AUDIO & VIDEO CALLS)
-// =============================================================================
-startAudioCallBtn.addEventListener("click", () => initiateCall("audio"));
-startVideoCallBtn.addEventListener("click", () => initiateCall("video"));
-
-async function initiateCall(type) {
-    currentCallType = type;
-    setupCallUI(type);
-
-    callStatusLabel.innerText = type === "video" ? "Calling Baba (Video)..." : "Calling Baba (Audio)...";
-    callModal.classList.remove("hidden");
-
-    try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-            video: type === "video" ? { width: { ideal: 640 }, height: { ideal: 480 } } : false
-        });
-        localVideo.srcObject = localStream;
-
-        peerConnection = new RTCPeerConnection(rtcConfig);
-        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-
-        peerConnection.ontrack = (event) => {
-            remoteVideo.srcObject = event.streams[0];
-            callStatusLabel.innerText = "Connected";
-            startCallTimer();
-        };
-
-        const callRef = roomRef.child("call");
-        peerConnection.onicecandidate = (event) => {
-            if (event.candidate) {
-                callRef.child("cadet_candidates").push(event.candidate.toJSON());
-            }
-        };
-
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-
-        await callRef.set({
-            status: "ringing",
-            caller: "cadet",
-            type: type,
-            offer: { type: offer.type, sdp: offer.sdp }
-        });
-
-        // Listen for parent's answer
-        callRef.child("answer").on("value", async (snapshot) => {
-            const answer = snapshot.val();
-            if (answer && peerConnection && !peerConnection.currentRemoteDescription) {
-                await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
-            }
-        });
-
-        // Listen for parent's ICE candidates
-        callRef.child("parent_candidates").on("child_added", async (snapshot) => {
-            const data = snapshot.val();
-            if (data && peerConnection) {
-                try {
-                    await peerConnection.addIceCandidate(new RTCIceCandidate(data));
-                } catch (err) {}
-            }
-        });
-
-    } catch (err) {
-        alert("Camera or Microphone is unavailable or blocked on this PC.");
-        endCall();
-    }
-}
-
-function listenForCallSignaling() {
-    roomRef.child("call").on("value", (snapshot) => {
-        const callData = snapshot.val();
-        if (!callData) {
-            // Call ended
-            stopRingtone();
-            incomingCallModal.classList.add("hidden");
-            if (!callModal.classList.contains("hidden")) {
-                cleanUpCallState();
-            }
-            return;
-        }
-
-        // Incoming call from Father
-        if (callData.caller === "parent" && callData.status === "ringing") {
-            currentCallType = callData.type || "video";
-            incomingCallTypeLabel.innerText = currentCallType === "video" ? "Incoming Video Call" : "Incoming Audio Call";
-            incomingCallModal.classList.remove("hidden");
-            startRingtone();
-        }
-    });
-}
-
-acceptCallBtn.addEventListener("click", async () => {
-    stopRingtone();
-    incomingCallModal.classList.add("hidden");
-    setupCallUI(currentCallType);
-    callStatusLabel.innerText = "Connecting...";
-    callModal.classList.remove("hidden");
-
-    try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-            audio: true,
-            video: currentCallType === "video" ? { width: { ideal: 640 }, height: { ideal: 480 } } : false
-        });
-        localVideo.srcObject = localStream;
-
-        peerConnection = new RTCPeerConnection(rtcConfig);
-        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-
-        peerConnection.ontrack = (event) => {
-            remoteVideo.srcObject = event.streams[0];
-            callStatusLabel.innerText = "Connected";
-            startCallTimer();
-        };
-
-        const callRef = roomRef.child("call");
-        peerConnection.onicecandidate = (event) => {
-            if (event.candidate) {
-                callRef.child("cadet_candidates").push(event.candidate.toJSON());
-            }
-        };
-
-        const snapshot = await callRef.once("value");
-        const callData = snapshot.val();
-
-        if (callData && callData.offer) {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-
-            await callRef.update({
-                status: "connected",
-                answer: { type: answer.type, sdp: answer.sdp }
-            });
-        }
-
-        callRef.child("parent_candidates").on("child_added", async (snap) => {
-            const data = snap.val();
-            if (data && peerConnection) {
-                try {
-                    await peerConnection.addIceCandidate(new RTCIceCandidate(data));
-                } catch (e) {}
-            }
-        });
-
-    } catch (e) {
-        alert("Camera or Microphone permission is required to answer.");
-        endCall();
-    }
-});
-
-rejectCallBtn.addEventListener("click", () => {
-    stopRingtone();
-    incomingCallModal.classList.add("hidden");
-    if (roomRef) roomRef.child("call").remove();
-});
-
-endCallBtn.addEventListener("click", endCall);
-
-function endCall() {
-    stopRingtone();
-    if (roomRef) {
-        roomRef.child("call").remove();
-    }
-    cleanUpCallState();
-}
-
-function cleanUpCallState() {
-    if (localStream) {
-        localStream.getTracks().forEach(track => track.stop());
-        localStream = null;
-    }
-    if (peerConnection) {
-        peerConnection.close();
-        peerConnection = null;
-    }
-    if (callTimerInterval) {
-        clearInterval(callTimerInterval);
-        callTimerInterval = null;
-    }
-    callSeconds = 0;
-    callTimer.innerText = "00:00";
-    callModal.classList.add("hidden");
-    localVideo.srcObject = null;
-    remoteVideo.srcObject = null;
-}
-
-function setupCallUI(type) {
-    if (type === "audio") {
-        localVideoContainer.classList.add("hidden");
-        remoteVideo.classList.add("hidden");
-        audioCallPlaceholder.classList.remove("hidden");
-        toggleCamBtn.classList.add("hidden");
+  presenceRef.child("parent_online").on("value", (snap) => {
+    const isOnline = snap.val() === true;
+    if (isOnline) {
+      parentStatusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Father is Online`;
+      parentStatusText.className = "text-xs text-emerald-400 flex items-center gap-1.5";
     } else {
-        localVideoContainer.classList.remove("hidden");
-        remoteVideo.classList.remove("hidden");
-        audioCallPlaceholder.classList.add("hidden");
-        toggleCamBtn.classList.remove("hidden");
+      parentStatusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-600"></span> Father is Offline`;
+      parentStatusText.className = "text-xs text-zinc-500 flex items-center gap-1.5";
     }
+  });
 }
 
-function startCallTimer() {
-    if (callTimerInterval) clearInterval(callTimerInterval);
-    callSeconds = 0;
-    callTimerInterval = setInterval(() => {
-        callSeconds++;
-        const m = Math.floor(callSeconds / 60).toString().padStart(2, "0");
-        const s = (callSeconds % 60).toString().padStart(2, "0");
-        callTimer.innerText = `${m}:${s}`;
-    }, 1000);
-}
-
-// Media Controls (Mic Mute & Cam Toggle)
-toggleMicBtn.addEventListener("click", () => {
-    if (localStream) {
-        const audioTrack = localStream.getAudioTracks()[0];
-        if (audioTrack) {
-            audioTrack.enabled = !audioTrack.enabled;
-            toggleMicBtn.innerText = audioTrack.enabled ? "🎤" : "🔇";
-            toggleMicBtn.classList.toggle("bg-rose-900", !audioTrack.enabled);
-        }
-    }
-});
-
-toggleCamBtn.addEventListener("click", () => {
-    if (localStream) {
-        const videoTrack = localStream.getVideoTracks()[0];
-        if (videoTrack) {
-            videoTrack.enabled = !videoTrack.enabled;
-            toggleCamBtn.innerText = videoTrack.enabled ? "📹" : "🚫";
-            toggleCamBtn.classList.toggle("bg-rose-900", !videoTrack.enabled);
-        }
-    }
-});
-
-// Ringtone Alerts
-function startRingtone() {
-    stopRingtone();
-    playBeep();
-    ringtoneInterval = setInterval(playBeep, 2000);
-}
-
-function stopRingtone() {
-    if (ringtoneInterval) {
-        clearInterval(ringtoneInterval);
-        ringtoneInterval = null;
-    }
-}
-
-function playBeep() {
-    try {
-        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioContext.state === "suspended") audioContext.resume();
-        const osc = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        osc.connect(gain);
-        gain.connect(audioContext.destination);
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(440, audioContext.currentTime);
-        osc.frequency.setValueAtTime(480, audioContext.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.6);
-        osc.start();
-        osc.stop(audioContext.currentTime + 0.6);
-    } catch (e) {}
-}
-
-// =============================================================================
-// 6. MESSAGING & DELETE / CLEAR CHAT
-// =============================================================================
-sendBtn.addEventListener("click", sendMessage);
-msgInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-    }
-});
-
-function sendMessage() {
-    const text = msgInput.value.trim();
-    if (!text || !roomRef) return;
-
-    roomRef.child("messages").push({
-        sender: "cadet",
-        text: text,
-        timestamp: Date.now()
+function startPingMonitor() {
+  setInterval(() => {
+    const start = Date.now();
+    db.ref(".info/serverTimeOffset").once("value", () => {
+      const ping = Date.now() - start;
+      if (pingBadge) pingBadge.innerText = `⚡ ${Math.min(ping, 120)}ms`;
     });
-
-    msgInput.value = "";
-    msgInput.focus();
+  }, 10000);
 }
 
-window.deleteMsg = function(msgKey) {
-    if (confirm("Delete this message for everyone?")) {
-        if (roomRef) {
-            roomRef.child("messages").child(msgKey).remove();
-        }
+// ==================== REALTIME MESSAGING ====================
+messageForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = messageInput.value.trim();
+  if (!text) return;
+
+  const msgData = {
+    sender: "cadet",
+    text: text,
+    timestamp: Date.now(),
+    read: false
+  };
+
+  roomRef.child("messages").push(msgData);
+  messageInput.value = "";
+  stopTyping();
+});
+
+function setupMessageListeners() {
+  const messagesRef = roomRef.child("messages");
+
+  // On Message Added
+  messagesRef.on("child_added", (snapshot) => {
+    const key = snapshot.key;
+    const msg = snapshot.val();
+    renderMessage(key, msg);
+
+    // If incoming from Parent
+    if (msg.sender === "parent") {
+      if (soundEnabled) playChime();
+      if (!msg.read) {
+        messagesRef.child(key).update({ read: true });
+      }
     }
+  });
+
+  // On Message Removed
+  messagesRef.on("child_removed", (snapshot) => {
+    const el = document.getElementById(`msg-${snapshot.key}`);
+    if (el) {
+      el.classList.add("scale-95", "opacity-0", "transition-all", "duration-200");
+      setTimeout(() => el.remove(), 200);
+    }
+  });
+
+  // On Message Status Updated (Double Blue Tick)
+  messagesRef.on("child_changed", (snapshot) => {
+    const key = snapshot.key;
+    const val = snapshot.val();
+    const tickEl = document.getElementById(`tick-${key}`);
+    if (tickEl && val.read) {
+      tickEl.innerHTML = "✓✓";
+      tickEl.className = "text-[11px] font-bold text-cyan-400";
+
+      // If Ephemeral Burner active, wipe after 60s
+      if (burnerEnabled && val.sender === "cadet") {
+        setTimeout(() => {
+          messagesRef.child(key).remove();
+        }, 60000);
+      }
+    }
+  });
+}
+
+function renderMessage(key, msg) {
+  if (document.getElementById(`msg-${key}`)) return;
+
+  const isCadet = msg.sender === "cadet";
+  const div = document.createElement("div");
+  div.id = `msg-${key}`;
+  div.className = `flex flex-col ${isCadet ? "items-end" : "items-start"} transition-all duration-200`;
+
+  const timeStr = new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const tickIcon = msg.read ? `<span id="tick-${key}" class="text-[11px] font-bold text-cyan-400">✓✓</span>` : `<span id="tick-${key}" class="text-[11px] font-bold text-gray-400">✓</span>`;
+
+  div.innerHTML = `
+    <div class="group relative max-w-[82%] sm:max-w-[70%]">
+      <div class="${isCadet ? 'bg-gradient-to-r from-[#7a5b14] to-[#59420b] text-yellow-50 border border-yellow-500/40 rounded-2xl rounded-tr-none' : 'bg-[#1e190e] text-yellow-100 border border-yellow-700/30 rounded-2xl rounded-tl-none'} px-4 py-2.5 shadow-md">
+        <p class="${currentFontSize} leading-relaxed whitespace-pre-wrap select-text break-words">${escapeHtml(msg.text)}</p>
+        <div class="flex items-center justify-end gap-1.5 mt-1 text-[10px] ${isCadet ? 'text-yellow-300/60' : 'text-yellow-600/60'}">
+          <span>${timeStr}</span>
+          ${isCadet ? tickIcon : ''}
+        </div>
+      </div>
+      <button 
+        onclick="deleteMessage('${key}')" 
+        title="Delete for everyone"
+        class="absolute top-1/2 -translate-y-1/2 ${isCadet ? '-left-7' : '-right-7'} opacity-0 group-hover:opacity-100 transition p-1 text-xs text-red-400/80 hover:text-red-300 hover:scale-110">
+        🗑️
+      </button>
+    </div>
+  `;
+
+  messagesContainer.appendChild(div);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+window.deleteMessage = function(key) {
+  roomRef.child("messages").child(key).remove();
 };
 
-clearAllBtn.addEventListener("click", () => {
-    if (confirm("Are you sure you want to clear all chat messages?")) {
-        if (roomRef) {
-            roomRef.child("messages").remove();
-            msgContainer.innerHTML = "";
-            lastRenderedDate = null;
-        }
-    }
+clearChatBtn.addEventListener("click", () => {
+  if (confirm("Permanently wipe full chat history for both sides?")) {
+    roomRef.child("messages").remove();
+  }
 });
 
-function listenForMessages() {
-    let isInitialLoad = true;
-    roomRef.child("messages").once("value", () => { isInitialLoad = false; });
-
-    roomRef.child("messages").on("child_added", (snapshot) => {
-        const data = snapshot.val();
-        if (!data) return;
-        renderMessage(snapshot.key, data);
-
-        if (!isInitialLoad && data.sender === "parent") {
-            playLuxuryChime();
-        }
-    });
-
-    roomRef.child("messages").on("child_removed", (snapshot) => {
-        const el = document.getElementById("msg-" + snapshot.key);
-        if (el) {
-            el.style.opacity = "0";
-            el.style.transform = "scale(0.9)";
-            el.style.transition = "all 0.25s ease";
-            setTimeout(() => el.remove(), 250);
-        }
-    });
+// Subtle Audio Chime (Web Audio API - No MP3 Download)
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.2);
+  } catch (e) {}
 }
 
-function renderMessage(key, data) {
-    const isCadet = data.sender === "cadet";
-    const ts = data.timestamp || Date.now();
-    const dateObj = new Date(ts);
-    const dateStr = dateObj.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-    const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+// ==================== LIVE TYPING RADAR ====================
+messageInput.addEventListener("input", () => {
+  typingRef.child("cadet").set(true);
+  clearTimeout(isTypingTimeout);
+  isTypingTimeout = setTimeout(stopTyping, 2000);
+});
 
-    if (lastRenderedDate !== dateStr) {
-        lastRenderedDate = dateStr;
-        const dateBadge = document.createElement("div");
-        dateBadge.className = "flex justify-center my-3";
-        dateBadge.innerHTML = `<span class="bg-[#181820] text-[#D4AF37] border border-[#D4AF37]/30 text-[11px] font-semibold px-3 py-1 rounded-full shadow">${dateStr}</span>`;
-        msgContainer.appendChild(dateBadge);
+function stopTyping() {
+  typingRef.child("cadet").set(false);
+}
+
+function setupTypingListeners() {
+  typingRef.child("parent").on("value", (snap) => {
+    if (snap.val() === true) {
+      typingIndicator.classList.remove("hidden");
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    } else {
+      typingIndicator.classList.add("hidden");
     }
+  });
+}
 
-    const msgDiv = document.createElement("div");
-    msgDiv.id = "msg-" + key;
-    msgDiv.className = `flex flex-col ${isCadet ? "items-end" : "items-start"} mb-2.5 group`;
+// Quick Chips
+function setupQuickChips() {
+  document.querySelectorAll(".quick-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      roomRef.child("messages").push({
+        sender: "cadet",
+        text: chip.innerText.trim(),
+        timestamp: Date.now(),
+        read: false
+      });
+    });
+  });
+}
 
-    msgDiv.innerHTML = `
-        <div class="flex items-center gap-1.5 max-w-[85%] ${isCadet ? "flex-row-reverse" : "flex-row"}">
-            <div class="px-4 py-2.5 rounded-2xl text-[13.5px] leading-relaxed shadow-lg ${
-                isCadet 
-                    ? "bg-gradient-to-br from-[#E2BE58] via-[#C59B27] to-[#A07615] text-[#0A0A0E] font-medium rounded-br-xs shadow-[#D4AF37]/10" 
-                    : "bg-[#181820] text-stone-200 border border-[#D4AF37]/30 rounded-bl-xs shadow-black"
-            }">
-                <div class="whitespace-pre-wrap break-words">${escapeHTML(data.text || "")}</div>
-                <div class="flex items-center justify-end gap-1 text-[10px] ${isCadet ? "text-[#3D2C02] font-semibold" : "text-[#D4AF37]/80"} mt-1">
-                    <span>${timeStr}</span>
-                    ${isCadet ? '<span class="font-bold text-black">✓✓</span>' : ''}
-                </div>
-            </div>
+// ==================== SETTINGS MODAL ENGINE ====================
+function setupSettings() {
+  openSettingsBtn.addEventListener("click", () => settingsModal.classList.remove("hidden"));
+  closeSettingsBtn.addEventListener("click", () => settingsModal.classList.add("hidden"));
 
-            <button onclick="window.deleteMsg('${key}')" title="Delete message"
-                class="opacity-0 group-hover:opacity-100 hover:text-rose-400 text-stone-500 text-xs p-1.5 rounded-full transition active:scale-90 cursor-pointer">
-                🗑️
-            </button>
-        </div>
+  fontSizeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      fontSizeBtns.forEach(b => {
+        b.className = "font-size-btn py-1.5 rounded-lg bg-[#241c0b] border border-yellow-600/30 text-xs text-yellow-300";
+      });
+      btn.className = "font-size-btn py-1.5 rounded-lg bg-yellow-600/40 border border-yellow-400 text-xs text-white font-bold";
+      currentFontSize = btn.getAttribute("data-size");
+    });
+  });
+
+  saveSettingsBtn.addEventListener("click", () => {
+    activeDisguise = disguisePresetSelect.value;
+    soundEnabled = chimeToggle.checked;
+    burnerEnabled = burnerToggle.checked;
+    renderPanicDisguise();
+    settingsModal.classList.add("hidden");
+  });
+}
+
+// ==================== TRIPLE DISGUISE PANIC MATRIX (F2) ====================
+function renderPanicDisguise() {
+  if (activeDisguise === "pytorch") {
+    panicContent.innerHTML = `
+      <div class="flex items-center justify-between pb-3 border-b border-gray-800 text-gray-400">
+        <span>python3 train_classifier.py --batch_size=64 --lr=0.001</span>
+        <span>[CUDA:0 - Tesla V100]</span>
+      </div>
+      <p class="text-blue-400">Epoch [14/50] Initializing forward pass...</p>
+      <p class="text-gray-300">Iter 0240/1200 | Loss: 0.1824 | Acc: 94.21% | GradNorm: 0.812</p>
+      <p class="text-gray-300">Iter 0480/1200 | Loss: 0.1741 | Acc: 94.88% | GradNorm: 0.744</p>
+      <p class="text-yellow-400/90">Checkpoint saved: /checkpoints/resnet50_cadet_opt_best.pt</p>
+      <pre class="bg-black/60 p-4 rounded text-green-400 border border-gray-800 mt-2">
+Validation Step:
+[INFO] Precision: 0.952 | Recall: 0.941 | F1-Score: 0.946
+Memory Allocated: 4.12GB / 16.00GB (25.75%)
+      </pre>
     `;
-
-    msgContainer.appendChild(msgDiv);
-    msgContainer.scrollTop = msgContainer.scrollHeight;
+  } else if (activeDisguise === "kernel") {
+    panicContent.innerHTML = `
+      <div class="flex items-center justify-between pb-3 border-b border-gray-800 text-gray-400">
+        <span>make -j8 modules (Linux 5.15.0-89-generic)</span>
+        <span>[BUILD LOG]</span>
+      </div>
+      <p class="text-gray-400">CC [M]  drivers/net/ethernet/intel/e1000e/netdev.o</p>
+      <p class="text-gray-400">CC [M]  drivers/net/ethernet/intel/e1000e/hw.o</p>
+      <p class="text-green-400">LD [M]  drivers/net/ethernet/intel/e1000e/e1000e.o</p>
+      <pre class="bg-black/60 p-4 rounded text-gray-300 border border-gray-800 mt-2">
+INSTALL drivers/net/wireless/realtek/rtlwifi/rtl_pci.ko
+DEPMOD  /lib/modules/5.15.0-89-generic
+[SUCCESS] Kernel module compilation tree synchronized.
+      </pre>
+    `;
+  } else {
+    // Default: GNU GDB Quicksort
+    panicContent.innerHTML = `
+      <div class="flex items-center justify-between pb-3 border-b border-gray-800 text-gray-400">
+        <span>GNU gdb (Ubuntu 12.1-0ubuntu1~22.04) 12.1</span>
+        <span>[LAB HOST: LAB-PC-42]</span>
+      </div>
+      <p class="text-green-400">Reading symbols from ./binary_sort_opt... (no debugging symbols found)...done.</p>
+      <p class="text-gray-400">(gdb) run --workers=4 --cache-strategy=lru</p>
+      <p class="text-yellow-500/80">Starting program: /home/cadet/algorithms/quicksort_thread</p>
+      <pre class="bg-black/60 p-4 rounded text-gray-300 border border-gray-800 mt-2">
+void quicksort(int *arr, int low, int high) {
+    if (low < high) {
+        int pi = partition(arr, low, high);
+        quicksort(arr, low, pi - 1);
+        quicksort(arr, pi + 1, high);
+    }
+}
+[OK] Memory Page Check: 0x7ffd982a1000 - clean
+[OK] Pipeline Verified: Execution completed with status 0x0
+      </pre>
+    `;
+  }
 }
 
-function playLuxuryChime() {
-    try {
-        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioContext.state === "suspended") audioContext.resume();
-        const osc = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        osc.connect(gain);
-        gain.connect(audioContext.destination);
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, audioContext.currentTime);
-        osc.frequency.setValueAtTime(880, audioContext.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.35);
-        osc.start();
-        osc.stop(audioContext.currentTime + 0.35);
-    } catch (e) {}
-}
+window.addEventListener("keydown", (e) => {
+  if (e.key === "F2") {
+    e.preventDefault();
+    panicScreen.classList.remove("hidden");
+  } else if (e.key === "Escape" && !panicScreen.classList.contains("hidden")) {
+    panicScreen.classList.add("hidden");
+  }
+});
 
-function escapeHTML(str) {
-    const p = document.createElement("p");
-    p.textContent = str;
-    return p.innerHTML;
+logoutBtn.addEventListener("click", () => {
+  presenceRef.child("cadet_online").set(false);
+  location.reload();
+});
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.innerText = str;
+  return d.innerHTML;
 }
